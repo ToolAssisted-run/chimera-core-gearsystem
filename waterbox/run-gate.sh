@@ -171,7 +171,16 @@ setting_test psg-volume sg '{"system":"sg1000","psgVolume":50}' '^audioHash=' --
 setting_test gg-1asic gg '{"system":"gg","ggModel":"1asic"}' '^(videoHash|audioHash|domain)' --frames 300 --exercise
 setting_test gg-smsmode gg '{"system":"gg","ggModel":"2asicSmsMode"}' '^picture=' --frames 120
 setting_test sg1000ii sg '{"system":"sg1000","sgModel":"sg1000ii"}' '^videoHash=' --frames 120
-setting_test no-sprite-limit sms '{"system":"sms","noSpriteLimit":true,"allowUpDown":true}' '^(videoHash|domain\[Main RAM\])=' --frames 300 --exercise
+# Allow opposite directions off: the exercise's opposite directions are
+# settled to one, so the program reads other pads than the default's. (This
+# test was no-sprite-limit with both settings on; with opposite directions
+# on by default it showed that No Sprite Limit alone does not change this
+# cartridge's run, so it proved only the other setting.)
+setting_test updown-off sms '{"system":"sms","allowUpDown":false}' '^(videoHash|domain\[Main RAM\])=' --frames 300 --exercise
+# Allow opposite directions is on by default (issue 670)
+updown=$(python3 -c 'import json,sys; print(next(s["default"] for s in json.load(open(sys.argv[1]))["settings"] if s["name"] == "allowUpDown"))' "$(dirname "$0")/waterbox.config" 2> /dev/null)
+if [ "$updown" = True ]; then report "config:updown-default" PASS "Allow opposite directions is on in a new project (the package's default is $updown)"
+else report "config:updown-default" FAIL "the package's default for allowUpDown is ${updown:-missing}, not true"; fi
 
 # ---- the Master System's other controllers ----
 # Each must answer the program's reads (native == sandbox, through a save and

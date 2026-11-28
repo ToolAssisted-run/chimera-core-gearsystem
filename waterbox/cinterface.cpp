@@ -342,7 +342,7 @@ static void apply_machine_settings(GearsystemCore *core)
 	else if (!strcmp(buf, "right")) core->SetGlassesConfig(GearsystemCore::GlassesRightEye);
 	else core->SetGlassesConfig(GearsystemCore::GlassesBothEyes);
 
-	g_allowUpDown = wbx_setting_bool("allowUpDown", 0) != 0;
+	g_allowUpDown = wbx_setting_bool("allowUpDown", 1) != 0;
 }
 
 /* a boot ROM the project chose to run; returns 0 and sets the error when

@@ -350,3 +350,23 @@ native == sandbox == a save and a load before every frame, all seven:
 Puyo and Prince of Persia, which is a Master System game), and no Mark III
 link game, so no real two-player game over a cable was played; the cables
 are proved by this repository's own test cartridges only.
+
+## Allow opposite directions is on by default (user-decided, 2026-11-28, issue 670)
+
+The setting that lets Up with Down and Left with Right reach the game together
+(allowUpDown) is now on by default; it was off, upstream's default. A run that
+names no value (a bare run of the native runner) reads it as on too. The
+reporter's reason: this is a core for tool-assisted runs, where pressing
+opposite directions together often opens bugs, and a person can overlook the
+setting. Projects made in the window record every setting at its value, so a
+project made before keeps the value it had.
+
+The test setting:no-sprite-limit turned on No Sprite Limit and this setting
+together and asked for a run unlike the default's. With this setting on by
+default its run was the default's: No Sprite Limit alone does not change the
+test cartridge's run, so the test had proved only this setting. It is now
+setting:updown-off (this setting off, a run unlike the default's), and No
+Sprite Limit has no test that proves it.
+
+Tested: the core's test script, with the new test of the default (broken on
+purpose once: with the default put back to false it fails).
