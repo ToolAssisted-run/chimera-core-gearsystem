@@ -102,7 +102,12 @@ static LibretroLink *g_link;
 
 /* ---- picture and sound ---- */
 #define FRAME_W 512 /* two Mark III pictures side by side */
-static uint8_t g_frame[FRAME_W * GS_RESOLUTION_MAX_HEIGHT_WITH_OVERSCAN * 4];
+/* The picture handed out is in no savestate: a Turbo seek runs frames without
+ * drawing them, and a state stored on the way must be the same bytes as one
+ * stored after the same frames drawn. Every frame drawn writes the picture
+ * again and nothing reads it back, so it is only output. Its size stays in
+ * the state and is worked out on every frame, drawn or not. */
+ECL_INVISIBLE static uint8_t g_frame[FRAME_W * GS_RESOLUTION_MAX_HEIGHT_WITH_OVERSCAN * 4];
 static int g_vwidth = GS_RESOLUTION_SMS_WIDTH, g_vheight = GS_RESOLUTION_SMS_HEIGHT;
 static s16 g_audio[8192];
 static int g_nsamples;
@@ -705,7 +710,8 @@ static inline uint32_t bgra565(uint16_t c)
 	return b | (g << 8) | (r << 16) | 0xFF000000u;
 }
 
-/* the two linked consoles' pictures side by side, P1 on the left */
+/* the two linked consoles' pictures side by side, P1 on the left; the size
+ * on every frame, the picture only on a frame drawn */
 static void compose_link_picture(void)
 {
 	GS_RuntimeInfo info[2];
@@ -717,6 +723,10 @@ static void compose_link_picture(void)
 	}
 	uint32_t *dst = (uint32_t *)g_frame;
 	const int w = info[0].screen_width + info[1].screen_width;
+	g_vwidth = w;
+	g_vheight = h;
+	if (!g_render)
+		return;
 	for (int i = 0; i < 2; i++)
 	{
 		const int cw = info[i].screen_width, ch = info[i].screen_height;
@@ -726,8 +736,6 @@ static void compose_link_picture(void)
 				dst[y * w + x + c] = y < ch ? bgra565(src[y * cw + c]) : 0xFF000000u;
 		x += cw;
 	}
-	g_vwidth = w;
-	g_vheight = h;
 }
 
 extern "C" {
@@ -761,19 +769,15 @@ ECL_EXPORT void FrameAdvance(uint64_t packed)
 		if (count > (int)(sizeof g_audio / sizeof g_audio[0])) count = (int)(sizeof g_audio / sizeof g_audio[0]);
 		if (count > 0)
 			memcpy(g_audio, mix, (size_t)count * sizeof(s16));
-		if (g_render)
-			compose_link_picture();
+		compose_link_picture();
 	}
 	else
 	{
 		g_core->RunToVBlank(g_frame, g_audio, &count, NULL, g_render != 0);
-		if (g_render)
-		{
-			GS_RuntimeInfo info;
-			g_core->GetRuntimeInfo(info);
-			g_vwidth = info.screen_width;
-			g_vheight = info.screen_height;
-		}
+		GS_RuntimeInfo info;
+		g_core->GetRuntimeInfo(info);
+		g_vwidth = info.screen_width;
+		g_vheight = info.screen_height;
 	}
 	if (count < 0) count = 0;
 	if (count > (int)(sizeof g_audio / sizeof g_audio[0])) count = (int)(sizeof g_audio / sizeof g_audio[0]);

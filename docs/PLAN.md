@@ -370,3 +370,37 @@ Sprite Limit has no test that proves it.
 
 Tested: the core's test script, with the new test of the default (broken on
 purpose once: with the default put back to false it fails).
+
+## The picture handed out is in no state (2026-12-11, Chimera's turbo states check)
+
+Chimera's Turbo seek runs frames without drawing them
+(`SetRenderingEnabled(0)`) and stores states on the way. The picture handed
+out (`g_frame`) was in memory a state holds, and so was its size
+(`g_vwidth`, `g_vheight`), which was worked out only on a frame drawn. A
+state stored on such a frame held the last picture drawn before the seek
+(and, on the Game Gear, the SG-1000 and the link machines, an old size),
+while one stored on the same frame played normally held that frame's. The
+machine was the same, but the states were not the same bytes, and
+TAStudio's state history check reported them as bad. Every frame drawn
+writes the picture again and nothing reads it back, so the picture is now
+`ECL_INVISIBLE`; the size stays in the state and is worked out on every
+frame, drawn or not. A state with every frame drawn shrank on each machine
+(test cartridge, 300 frames): Master System 697,886 to 325,150 bytes, Game
+Gear 628,254 to 255,518, SG-1000 665,118 to 292,382, Game Gear link
+1,029,662 to 841,246, Mark III link 1,369,630 to 972,318.
+
+One thing a person can see: with the 3D glasses setting on one eye,
+Gearsystem leaves the picture as it was on the other eye's frames, so for a
+frame after a load or a seek the picture shown can be the one from before
+it. That is only what is shown; the machine is not changed.
+
+The owner decided that every core's test script runs Chimera's check for
+this (user-decided, 2026-12-10): `run-frontend.sh` records 300 frames of
+the Master System and the Game Gear test cartridges, whose pictures change
+every frame on their own, and runs `chimera-run --check-turbo-states
+100,200,300` on each (about 1.5 seconds each). All five machines were
+checked by hand the same way. Before the change it named `g_frame`, and on
+the Game Gear also `g_vwidth` and `g_vheight`. Broken on purpose: with the
+picture put back into the state both tests failed naming `g_frame`; with the
+size worked out only on frames drawn the Game Gear test failed naming
+`g_vwidth` and `g_vheight`.

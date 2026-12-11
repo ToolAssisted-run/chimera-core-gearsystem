@@ -10,7 +10,8 @@ name: chimera waterbox core
 # commercial games and is not run at all; the engine:input-polls test of
 # run-gate.sh needs a Chimera build beside the core gate and says SKIP here
 # (it runs where the core is developed, with CHIMERA_ROOT set). The frontend
-# job runs the package through Chimera's window and Chimera's contract tests.
+# job runs the package through Chimera's window, Chimera's turbo states check
+# and Chimera's contract tests.
 
 on:
   pull_request:

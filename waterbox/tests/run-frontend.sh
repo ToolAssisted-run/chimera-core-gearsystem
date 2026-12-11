@@ -5,7 +5,8 @@
 # the console's whole RAM to be byte for byte the native reference's. Then it
 # holds buttons through the window (input reaches the machine), unplugs the
 # pad with a setting (a setting reaches the machine), and checks that the
-# package's key bindings are the window's when nobody changed them.
+# package's key bindings are the window's when nobody changed them. Last,
+# Chimera's turbo states check on a Master System and a Game Gear project.
 #
 # Usage: ./waterbox/tests/run-frontend.sh [--chimera-root <path>] [--frames N]
 set -u
@@ -180,6 +181,23 @@ for m in "sms:Master System Controller:sms:SMS" "gg:Game Gear Controller:gg:GG" 
 		fi
 	else
 		report "keybinds:$ext" FAIL "the window's run did not finish (see tests/work/$tag.log)"
+	fi
+done
+
+# --- a Turbo seek runs frames without drawing them and stores states on the
+# way: each must be the same bytes as a state stored after the same frames
+# drawn. The test cartridge's picture changes every frame on its own. ---
+for m in "sms sms" "gg gg"; do
+	read -r ext system <<< "$m"
+	dir="$work/turbo.$ext"; mkdir -p "$dir"; cp "$work/roms/gstest.$ext" "$dir/"
+	"$crun" --new-project "$dir/none.chimeraProject" "$package" "$dir/gstest.$ext" --settings "{\"system\":\"$system\"}" > "$dir/log" 2>&1
+	"$crun" --project "$dir/none.chimeraProject" "$package" --files "$dir" --frames 300 --record "$dir/idle.txt" >> "$dir/log" 2>&1
+	"$crun" --new-project "$dir/idle.chimeraProject" "$package" "$dir/gstest.$ext" --movie "$dir/idle.txt" --settings "{\"system\":\"$system\"}" >> "$dir/log" 2>&1
+	if "$crun" --project "$dir/idle.chimeraProject" "$package" --files "$dir" --check-turbo-states 100,200,300 > "$dir/check.txt" 2>&1 \
+		&& [ "$(grep -c ': the same' "$dir/check.txt")" = 3 ]; then
+		report "turbo-states:$ext" PASS "states stored at frames 100, 200 and 300 are the same bytes drawn or not"
+	else
+		report "turbo-states:$ext" FAIL "$(grep -m1 '^chimera-run:' "$dir/check.txt" || echo "the check did not run (see tests/work/turbo.$ext)")"
 	fi
 done
 
